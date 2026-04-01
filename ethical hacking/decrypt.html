@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Advanced Decrypt</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            height:100vh;
+            background: #1a1a1a;
+            overflow:hidden;
+            color:white;
+        }
+
+        body::before {
+            content:"";
+            position:absolute;
+            width:200%;
+            height:200%;
+            background: radial-gradient(circle, rgba(255,77,77,0.15), transparent);
+            animation: moveBg 10s linear infinite;
+        }
+
+        @keyframes moveBg {
+            0% { transform: translate(0,0); }
+            100% { transform: translate(-50%, -50%); }
+        }
+
+        .container {
+            position:relative;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            height:100%;
+        }
+
+        .card {
+            backdrop-filter: blur(25px);
+            background: rgba(255,255,255,0.05);
+            border-radius:20px;
+            padding:35px;
+            width:420px;
+            box-shadow: 0 0 40px rgba(255,77,77,0.3);
+            animation: fadeIn 1s ease;
+        }
+
+        h2 {
+            text-align:center;
+            color:#ff4d4d;
+            margin-bottom:20px;
+        }
+
+        .input-box {
+            position:relative;
+        }
+
+        input, textarea {
+            width:100%;
+            padding:12px;
+            margin:10px 0;
+            border-radius:10px;
+            border:none;
+            background:rgba(255,255,255,0.1);
+            color:white;
+        }
+
+        input:focus, textarea:focus {
+            box-shadow:0 0 12px #ff4d4d;
+        }
+
+        textarea { height:100px; resize:none; }
+
+        .eye {
+            position:absolute;
+            right:15px;
+            top:50%;
+            transform:translateY(-50%);
+            cursor:pointer;
+            font-size:18px;
+        }
+
+        button {
+            width:100%;
+            padding:12px;
+            margin-top:10px;
+            border:none;
+            border-radius:10px;
+            background:linear-gradient(45deg,#ff4d4d,#cc0000);
+            font-weight:bold;
+            cursor:pointer;
+        }
+
+        button:hover {
+            transform:scale(1.05);
+        }
+
+        .row {
+            display:flex;
+            gap:10px;
+        }
+
+        .secondary {
+            background:transparent;
+            border:1px solid #ff4d4d;
+        }
+
+        .secondary:hover {
+            background:#ff4d4d;
+            color:black;
+        }
+
+        .strength {
+            height:6px;
+            border-radius:5px;
+            background:#333;
+        }
+
+        .strength-bar {
+            height:100%;
+            width:0%;
+            border-radius:5px;
+        }
+
+        .error-glow {
+            box-shadow: 0 0 15px red !important;
+        }
+    </style>
+</head>
+
+<body>
+
+<script>
+if (sessionStorage.getItem("isLoggedIn") !== "true") {
+    window.location.href = "index.html";
+}
+</script>
+
+<div class="container">
+<div class="card">
+
+    <h2>DECRYPT</h2>
+
+    <div class="input-box">
+        <input type="password" id="key" placeholder="Secret Key" oninput="checkStrength()">
+        <span class="eye" onclick="toggleKey()">👁️</span>
+    </div>
+
+    <div class="strength"><div class="strength-bar" id="strengthBar"></div></div>
+
+    <textarea id="encryptedText" placeholder="Enter encrypted text"></textarea>
+
+    <button onclick="decryptText()">Decrypt</button>
+
+    <textarea id="resultText" placeholder="Decrypted result"></textarea>
+
+    <!-- UPDATED ROW -->
+    <div class="row">
+        <button onclick="copyText()">Copy</button>
+        <button onclick="downloadFile()">Download</button>
+    </div>
+
+    <!-- NEW FORWARD BUTTON -->
+    <button class="secondary" onclick="goEncrypt()">Go to Encrypt →</button>
+
+    <!-- DASHBOARD -->
+    <button class="secondary" onclick="goDashboard()">← Back to Dashboard</button>
+
+</div>
+</div>
+
+<script>
+// Toggle Key
+function toggleKey() {
+    let key = document.getElementById("key");
+    key.type = key.type === "password" ? "text" : "password";
+}
+
+// Decrypt
+function decryptText() {
+    let text = document.getElementById("encryptedText").value.trim();
+    let key = document.getElementById("key").value.trim();
+    let output = document.getElementById("resultText");
+
+    if (!text || !key) {
+        alert("Enter encrypted text & key");
+        return;
+    }
+
+    try {
+        let decrypted = CryptoJS.AES.decrypt(text, key).toString(CryptoJS.enc.Utf8);
+
+        if (!decrypted) throw "error";
+
+        output.value = decrypted;
+        output.classList.remove("error-glow");
+
+    } catch {
+        output.value = "";
+        output.classList.add("error-glow");
+        alert("Invalid Key or Data!");
+    }
+}
+
+// Copy
+function copyText() {
+    let text = document.getElementById("resultText").value;
+
+    if (!text) {
+        alert("Nothing to copy!");
+        return;
+    }
+
+    navigator.clipboard.writeText(text);
+    alert("Copied!");
+}
+
+// Download
+function downloadFile() {
+    let text = document.getElementById("resultText").value;
+
+    if (!text) {
+        alert("Nothing to download!");
+        return;
+    }
+
+    let blob = new Blob([text], { type: "text/plain" });
+    let link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "decrypted.txt";
+    link.click();
+}
+
+// Strength
+function checkStrength() {
+    let key = document.getElementById("key").value;
+    let bar = document.getElementById("strengthBar");
+
+    if (key.length < 5) {
+        bar.style.width = "30%";
+        bar.style.background = "red";
+    } else if (key.length < 10) {
+        bar.style.width = "60%";
+        bar.style.background = "orange";
+    } else {
+        bar.style.width = "100%";
+        bar.style.background = "lime";
+    }
+}
+
+// Navigation
+function goEncrypt() {
+    window.location.href = "encrypt.html";
+}
+
+function goDashboard() {
+    window.location.href = "dashboard.html";
+}
+</script>
+
+</body>
+</html>
