@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Advanced Encrypt</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            height:100vh;
+            background: #0f2027;
+            overflow:hidden;
+            color:white;
+        }
+
+        body::before {
+            content:"";
+            position:absolute;
+            width:200%;
+            height:200%;
+            background: radial-gradient(circle, rgba(0,242,255,0.15), transparent);
+            animation: moveBg 10s linear infinite;
+        }
+
+        @keyframes moveBg {
+            0% { transform: translate(0,0); }
+            100% { transform: translate(-50%, -50%); }
+        }
+
+        .container {
+            position:relative;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            height:100%;
+        }
+
+        .card {
+            backdrop-filter: blur(25px);
+            background: rgba(255,255,255,0.05);
+            border-radius:20px;
+            padding:35px;
+            width:420px;
+            box-shadow: 0 0 40px rgba(0,242,255,0.3);
+            animation: fadeIn 1s ease;
+        }
+
+        h2 {
+            text-align:center;
+            color:#00f2ff;
+            margin-bottom:20px;
+        }
+
+        .input-box {
+            position:relative;
+        }
+
+        input, textarea {
+            width:100%;
+            padding:12px;
+            margin:10px 0;
+            border-radius:10px;
+            border:none;
+            background:rgba(255,255,255,0.1);
+            color:white;
+            transition:0.3s;
+        }
+
+        input:focus, textarea:focus {
+            box-shadow:0 0 12px #00f2ff;
+        }
+
+        textarea { height:100px; resize:none; }
+
+        .eye {
+            position:absolute;
+            right:15px;
+            top:50%;
+            transform:translateY(-50%);
+            cursor:pointer;
+            font-size:18px;
+            opacity:0.7;
+            transition:0.3s;
+        }
+
+        .eye:hover {
+            opacity:1;
+            transform:translateY(-50%) scale(1.2);
+        }
+
+        button {
+            width:100%;
+            padding:12px;
+            margin-top:10px;
+            border:none;
+            border-radius:10px;
+            background:linear-gradient(45deg,#00f2ff,#00c3cc);
+            font-weight:bold;
+            cursor:pointer;
+            transition:0.3s;
+        }
+
+        button:hover {
+            transform:scale(1.05);
+            box-shadow:0 0 15px #00f2ff;
+        }
+
+        .row {
+            display:flex;
+            gap:10px;
+        }
+
+        .secondary {
+            background:transparent;
+            border:1px solid #00f2ff;
+        }
+
+        .secondary:hover {
+            background:#00f2ff;
+            color:black;
+        }
+
+        .strength {
+            height:6px;
+            border-radius:5px;
+            background:#333;
+            margin-top:5px;
+        }
+
+        .strength-bar {
+            height:100%;
+            width:0%;
+            border-radius:5px;
+            transition:0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity:0; transform:translateY(30px); }
+            to { opacity:1; transform:translateY(0); }
+        }
+    </style>
+</head>
+
+<body>
+
+<script>
+if (sessionStorage.getItem("isLoggedIn") !== "true") {
+    window.location.href = "index.html";
+}
+</script>
+
+<div class="container">
+<div class="card">
+
+    <h2>ENCRYPT</h2>
+
+    <div class="input-box">
+        <input type="password" id="key" placeholder="Secret Key" oninput="checkStrength()">
+        <span class="eye" id="eyeIcon" onclick="toggleKey()">👁️</span>
+    </div>
+
+    <div class="strength"><div class="strength-bar" id="strengthBar"></div></div>
+
+    <textarea id="inputText" placeholder="Enter text"></textarea>
+
+    <button onclick="encryptText()">Encrypt</button>
+
+    <textarea id="outputText" placeholder="Encrypted result"></textarea>
+
+    <div class="row">
+        <button onclick="copyText()">Copy</button>
+        <button onclick="downloadFile()">Download</button>
+    </div>
+
+    <!-- Navigation Buttons -->
+    <button class="secondary" onclick="goDecrypt()">Go to Decrypt →</button>
+    <button class="secondary" onclick="goDashboard()">← Back to Dashboard</button>
+
+</div>
+</div>
+
+<script>
+// TOGGLE PASSWORD
+function toggleKey() {
+    let keyInput = document.getElementById("key");
+    let icon = document.getElementById("eyeIcon");
+
+    if (keyInput.type === "password") {
+        keyInput.type = "text";
+        icon.textContent = "🙈";
+    } else {
+        keyInput.type = "password";
+        icon.textContent = "👁️";
+    }
+}
+
+// AES Encrypt
+function encryptText() {
+    let text = document.getElementById("inputText").value.trim();
+    let key = document.getElementById("key").value.trim();
+
+    if (!text || !key) {
+        alert("Enter text & key");
+        return;
+    }
+
+    try {
+        let encrypted = CryptoJS.AES.encrypt(text, key).toString();
+        document.getElementById("outputText").value = encrypted;
+    } catch (e) {
+        alert("Encryption failed!");
+    }
+}
+
+// Copy
+function copyText() {
+    let text = document.getElementById("outputText").value;
+
+    if (!text) {
+        alert("Nothing to copy!");
+        return;
+    }
+
+    navigator.clipboard.writeText(text);
+    alert("Copied!");
+}
+
+// Download
+function downloadFile() {
+    let text = document.getElementById("outputText").value;
+
+    if (!text) {
+        alert("Nothing to download!");
+        return;
+    }
+
+    let blob = new Blob([text], { type: "text/plain" });
+    let link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "encrypted.txt";
+    link.click();
+}
+
+// Strength Meter
+function checkStrength() {
+    let key = document.getElementById("key").value;
+    let bar = document.getElementById("strengthBar");
+
+    if (key.length < 5) {
+        bar.style.width = "30%";
+        bar.style.background = "red";
+    } else if (key.length < 10) {
+        bar.style.width = "60%";
+        bar.style.background = "orange";
+    } else {
+        bar.style.width = "100%";
+        bar.style.background = "lime";
+    }
+}
+
+// Navigation
+function goDecrypt() {
+    window.location.href = "decrypt.html";
+}
+
+function goDashboard() {
+    window.location.href = "dashboard.html";
+}
+</script>
+
+</body>
+</html>
